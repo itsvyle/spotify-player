@@ -9,11 +9,11 @@ use crate::{
     utils::map_join,
 };
 
-fn update_control_metadata(
+fn update_control_metadata<T: MediaControls>(
     state: &SharedState,
-    controls: &mut MediaControls,
+    controls: &mut T,
     prev_info: &mut String,
-) -> Result<(), souvlaki::Error> {
+) -> Result<(), T::Error> {
     let player = state.player.read();
 
     match player.currently_playing() {
@@ -72,7 +72,7 @@ fn update_control_metadata(
 pub fn start_event_watcher(
     state: &SharedState,
     client_pub: flume::Sender<ClientRequest>,
-) -> Result<(), souvlaki::Error> {
+) -> Result<(), <souvlaki::platform::OsImpl as souvlaki::MediaControls>::Error> {
     tracing::info!("Initializing application's media control event watcher...");
 
     #[cfg(not(target_os = "windows"))]
@@ -163,15 +163,15 @@ mod windows {
     use std::io::Error;
     use std::mem;
 
-    use windows::core::w;
-    use windows::core::PCWSTR;
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetAncestor,
-        IsDialogMessageW, PeekMessageW, RegisterClassExW, TranslateMessage, GA_ROOT, MSG,
-        PM_REMOVE, WINDOW_EX_STYLE, WINDOW_STYLE, WM_QUIT, WNDCLASSEXW,
+        CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GA_ROOT, GetAncestor,
+        IsDialogMessageW, MSG, PM_REMOVE, PeekMessageW, RegisterClassExW, TranslateMessage,
+        WINDOW_EX_STYLE, WINDOW_STYLE, WM_QUIT, WNDCLASSEXW,
     };
+    use windows::core::PCWSTR;
+    use windows::core::w;
 
     pub struct DummyWindow {
         pub handle: HWND,
